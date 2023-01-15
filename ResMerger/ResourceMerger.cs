@@ -1,13 +1,9 @@
-﻿using ResMerger;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Markup;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -184,8 +180,21 @@ namespace ResMerger
 			if (!File.Exists(absoluteSourceFilePath))
 				Helpers.ThrowException<Exception>(FILE_EXCEPTION + absoluteSourceFilePath);
 
-			// load the doc
-			var doc = XDocument.Load(absoluteSourceFilePath);
+            // load the doc
+            XDocument doc;
+            try
+            {
+                doc = XDocument.Load(absoluteSourceFilePath);
+            }
+            catch (XmlException)
+            {
+                // We may have run into an encoding issue. When XDocument.Load reads a file
+                // without BOM, it tries to switch to UTF-8 if it encounters a non-ASCII character.
+                // This fails with an "ANSI" file containing, e.g., an umlaut character.
+                // So let's try again:
+                var xmlText = File.ReadAllText(absoluteSourceFilePath, Encoding.Default);
+                doc = XDocument.Parse(xmlText);
+            }
 
 			// get the corresponding res dict name
 			var resDictString = doc.Root.Name.LocalName;
